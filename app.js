@@ -68,21 +68,21 @@ function dustFloatingLetter(el) {
   const sx=source.getContext('2d');sx.scale(scale,scale);sx.font=cs.font;sx.fillStyle=cs.color;
   sx.textAlign='center';sx.textBaseline='middle';const matrix=new DOMMatrix(cs.transform);sx.translate(r.width/2,r.height/2);sx.rotate(Math.atan2(matrix.b,matrix.a));sx.fillText(el.textContent,0,0);
   const pixels=sx.getImageData(0,0,source.width,source.height).data, dust=[];
-  for(let y=0;y<source.height;y+=3)for(let x=0;x<source.width;x+=3){
+  for(let y=0;y<source.height;y+=2)for(let x=0;x<source.width;x+=2){
     const a=pixels[(y*source.width+x)*4+3];if(a<25)continue;
-    dust.push({x:x/scale,y:y/scale,a:a/255,dx:8+Math.random()*36,dy:-12-Math.random()*48,delay:(x/source.width)*.14+Math.random()*.04});
+    dust.push({x:x/scale,y:y/scale,a:a/255,dx:8+Math.random()*36,dy:-12-Math.random()*48,delay:(x/source.width)*.35+Math.random()*.08});
   }
   const canvas=document.createElement('canvas');canvas.className='floating-dust';
   canvas.width=Math.ceil((r.width+100)*scale);canvas.height=Math.ceil((r.height+130)*scale);
   canvas.style.cssText=`position:absolute;left:${r.left-box.left-40}px;top:${r.top-box.top-90}px;width:${r.width+100}px;height:${r.height+130}px;pointer-events:none;`;
   lbox.appendChild(canvas);const ctx=canvas.getContext('2d');ctx.scale(scale,scale);
-  const opacity=+cs.opacity,start=performance.now();
+  const color=cs.color,opacity=Math.min(.6,Math.max(+cs.opacity*2.2,.2)),start=performance.now(),life=1.7; /* read style before el.remove(): a detached element's computed style is empty, which made the dust black on the dark page */
   const duration=parseFloat(cs.animationDuration)||18,velocityY=-1.15*innerHeight/duration;
   el.remove();
   function frame(now){
-    const t=(now-start)/1000;canvas.style.transform=`translateY(${velocityY*t}px)`;ctx.clearRect(0,0,canvas.width/scale,canvas.height/scale);ctx.fillStyle=cs.color;
-    for(const q of dust){const v=Math.max(0,Math.min(1,(t-q.delay)/.8));ctx.globalAlpha=q.a*opacity*(1-v);ctx.fillRect(q.x+40+q.dx*v,q.y+90+q.dy*v,1.5*(1-v*.6),1.5*(1-v*.6));}
-    if(t<1.02 && canvas.isConnected)requestAnimationFrame(frame);else canvas.remove();
+    const t=(now-start)/1000;canvas.style.transform=`translateY(${velocityY*t}px)`;ctx.clearRect(0,0,canvas.width/scale,canvas.height/scale);ctx.fillStyle=color;
+    for(const q of dust){const v=Math.max(0,Math.min(1,(t-q.delay)/1.1));ctx.globalAlpha=q.a*opacity*(1-v);ctx.fillRect(q.x+40+q.dx*v,q.y+90+q.dy*v,1.8*(1-v*.5),1.8*(1-v*.5));}
+    if(t<life && canvas.isConnected)requestAnimationFrame(frame);else canvas.remove();
   }
   frame(start);
 }
