@@ -58,6 +58,11 @@ const lbox = document.getElementById('h-ltrs');
 
 // Rasterize one decorative glyph before breaking it into dust. No reflowing
 // letter spans, and no fixed lifetime that cuts off a still-visible animation.
+// The dissolve starts at the alpha the glyph already has: the letter is
+// replaced by its own dust in the same frame, so a boost, a floor, or particles
+// wider than the sample grid all read as an opacity step on the first frame.
+// One particle per sampled pixel, at the sample size, makes frame 0 identical
+// to the letter; from there the alpha only falls, as the particles move.
 function dustFloatingLetter(el) {
   if (!el.isConnected) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.remove(); return; }
@@ -76,12 +81,12 @@ function dustFloatingLetter(el) {
   canvas.width=Math.ceil((r.width+100)*scale);canvas.height=Math.ceil((r.height+130)*scale);
   canvas.style.cssText=`position:absolute;left:${r.left-box.left-40}px;top:${r.top-box.top-90}px;width:${r.width+100}px;height:${r.height+130}px;pointer-events:none;`;
   lbox.appendChild(canvas);const ctx=canvas.getContext('2d');ctx.scale(scale,scale);
-  const color=cs.color,opacity=Math.min(.6,Math.max(+cs.opacity*2.2,.2)),start=performance.now(),life=1.7; /* read style before el.remove(): a detached element's computed style is empty, which made the dust black on the dark page */
+  const color=cs.color,opacity=+cs.opacity,start=performance.now(),life=1.9; /* the letter's own alpha, unchanged: read the style before el.remove(), because a detached element's computed style is empty and once made the dust black on the dark page */
   const duration=parseFloat(cs.animationDuration)||18,velocityY=-1.15*innerHeight/duration;
   el.remove();
   function frame(now){
     const t=(now-start)/1000;canvas.style.transform=`translateY(${velocityY*t}px)`;ctx.clearRect(0,0,canvas.width/scale,canvas.height/scale);ctx.fillStyle=color;
-    for(const q of dust){const v=Math.max(0,Math.min(1,(t-q.delay)/1.1));ctx.globalAlpha=q.a*opacity*(1-v);ctx.fillRect(q.x+40+q.dx*v,q.y+90+q.dy*v,1.8*(1-v*.5),1.8*(1-v*.5));}
+    for(const q of dust){const v=Math.max(0,Math.min(1,(t-q.delay)/1.35));if(v>=1)continue;ctx.globalAlpha=q.a*opacity*(1-v);const s=1+v*1.4;ctx.fillRect(q.x+40+q.dx*v,q.y+90+q.dy*v,s,s);}
     if(t<life && canvas.isConnected)requestAnimationFrame(frame);else canvas.remove();
   }
   frame(start);
